@@ -1,0 +1,528 @@
+:root {
+    --bg-dark: #020202;
+    --bg-panel: #0a0a0a;
+    --neon-green: #39ff14;
+    --neon-green-glow: 0 0 8px rgba(57, 255, 20, 0.6);
+    --neon-cyan: #00f0ff;
+    --neon-cyan-glow: 0 0 8px rgba(0, 240, 255, 0.6);
+    --neon-pink: #ff007f;
+    --neon-pink-glow: 0 0 8px rgba(255, 0, 127, 0.6);
+    --neon-amber: #ffb300;
+    --neon-amber-glow: 0 0 8px rgba(255, 179, 0, 0.6);
+    --border-color: rgba(57, 255, 20, 0.25);
+    --font-mono: 'Courier New', Courier, Fira Code, monospace;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-mono);
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--neon-green);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* CRT Screen Scanlines Overlay */
+body::before {
+    content: " ";
+    display: block;
+    position: fixed;
+    top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    z-index: 9999;
+    background-size: 100% 4px, 6px 100%;
+    pointer-events: none;
+}
+
+/* Vignette Screen Effect */
+body::after {
+    content: " ";
+    display: block;
+    position: fixed;
+    top: 0; left: 0; bottom: 0; right: 0;
+    background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.85) 100%);
+    z-index: 9998;
+    pointer-events: none;
+}
+
+/* Blinking terminal cursor */
+@keyframes blink {
+    0%, 49% { border-right-color: var(--neon-green); }
+    50%, 100% { border-right-color: transparent; }
+}
+
+.cursor-blink {
+    border-right: 2px solid var(--neon-green);
+    animation: blink 0.8s infinite;
+}
+
+/* Neon Panel Styling */
+.cyber-panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8), var(--neon-green-glow);
+    padding: 20px;
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.cyber-panel::before {
+    content: "";
+    position: absolute;
+    top: -1px; left: -1px;
+    width: 10px; height: 10px;
+    border-top: 2px solid var(--neon-green);
+    border-left: 2px solid var(--neon-green);
+}
+
+.cyber-panel::after {
+    content: "";
+    position: absolute;
+    bottom: -1px; right: -1px;
+    width: 10px; height: 10px;
+    border-bottom: 2px solid var(--neon-green);
+    border-right: 2px solid var(--neon-green);
+}
+
+/* Colors and Glows */
+.cyan-theme {
+    color: var(--neon-cyan);
+    border-color: rgba(0, 240, 255, 0.25);
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8), var(--neon-cyan-glow);
+}
+.cyan-theme::before, .cyan-theme::after { border-color: var(--neon-cyan); }
+
+.pink-theme {
+    color: var(--neon-pink);
+    border-color: rgba(255, 0, 127, 0.25);
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8), var(--neon-pink-glow);
+}
+.pink-theme::before, .pink-theme::after { border-color: var(--neon-pink); }
+
+.amber-theme {
+    color: var(--neon-amber);
+    border-color: rgba(255, 179, 0, 0.25);
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8), var(--neon-amber-glow);
+}
+.amber-theme::before, .amber-theme::after { border-color: var(--neon-amber); }
+
+/* Glitch Banner */
+.glitch-title {
+    font-size: 1.8rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    position: relative;
+    text-shadow: 0.05em 0 0 rgba(255,0,127,.75), -0.025em -0.05em 0 rgba(0,255,0,.75), 0.025em 0.05em 0 rgba(0,0,255,.75);
+    animation: glitch 1s infinite;
+}
+
+@keyframes glitch {
+    0% {
+        text-shadow: 0.05em 0 0 rgba(255,0,127,.75), -0.025em -0.05em 0 rgba(0,255,0,.75), 0.025em 0.05em 0 rgba(0,0,255,.75);
+    }
+    14% {
+        text-shadow: 0.05em 0 0 rgba(255,0,127,.75), -0.025em -0.05em 0 rgba(0,255,0,.75), 0.025em 0.05em 0 rgba(0,0,255,.75);
+    }
+    15% {
+        text-shadow: -0.05em -0.025em 0 rgba(255,0,127,.75), 0.025em 0.025em 0 rgba(0,255,0,.75), -0.05em -0.05em 0 rgba(0,0,255,.75);
+    }
+    49% {
+        text-shadow: -0.05em -0.025em 0 rgba(255,0,127,.75), 0.025em 0.025em 0 rgba(0,255,0,.75), -0.05em -0.05em 0 rgba(0,0,255,.75);
+    }
+    50% {
+        text-shadow: 0.025em 0.05em 0 rgba(255,0,127,.75), 0.05em 0 0 rgba(0,255,0,.75), 0 -0.05em 0 rgba(0,0,255,.75);
+    }
+    99% {
+        text-shadow: 0.025em 0.05em 0 rgba(255,0,127,.75), 0.05em 0 0 rgba(0,255,0,.75), 0 -0.05em 0 rgba(0,0,255,.75);
+    }
+    100% {
+        text-shadow: -0.025em 0 0 rgba(255,0,127,.75), -0.025em -0.025em 0 rgba(0,255,0,.75), -0.025em -0.05em 0 rgba(0,0,255,.75);
+    }
+}
+
+/* UI Layout Grid */
+.cyber-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+header {
+    border-bottom: 2px double var(--neon-green);
+    padding-bottom: 15px;
+    margin-bottom: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Interactive Navigation Grid */
+.nav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.nav-item {
+    padding: 12px;
+    text-align: center;
+    border: 1px solid var(--border-color);
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--neon-green);
+    text-decoration: none;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    transition: all 0.25s ease-in-out;
+    cursor: pointer;
+    box-shadow: var(--neon-green-glow);
+}
+
+.nav-item:hover, .nav-item.active {
+    background: var(--neon-green);
+    color: #000;
+    box-shadow: 0 0 15px var(--neon-green);
+    font-weight: bold;
+}
+
+.nav-item.cyan-btn {
+    color: var(--neon-cyan);
+    border-color: rgba(0, 240, 255, 0.3);
+    box-shadow: var(--neon-cyan-glow);
+}
+.nav-item.cyan-btn:hover, .nav-item.cyan-btn.active {
+    background: var(--neon-cyan);
+    color: #000;
+    box-shadow: 0 0 15px var(--neon-cyan);
+}
+
+.nav-item.pink-btn {
+    color: var(--neon-pink);
+    border-color: rgba(255, 0, 127, 0.3);
+    box-shadow: var(--neon-pink-glow);
+}
+.nav-item.pink-btn:hover, .nav-item.pink-btn.active {
+    background: var(--neon-pink);
+    color: #000;
+    box-shadow: 0 0 15px var(--neon-pink);
+}
+
+.nav-item.amber-btn {
+    color: var(--neon-amber);
+    border-color: rgba(255, 179, 0, 0.3);
+    box-shadow: var(--neon-amber-glow);
+}
+.nav-item.amber-btn:hover, .nav-item.amber-btn.active {
+    background: var(--neon-amber);
+    color: #000;
+    box-shadow: 0 0 15px var(--neon-amber);
+}
+
+/* File Upload Area */
+.upload-dropzone {
+    border: 2px dashed var(--border-color);
+    padding: 40px 20px;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    transition: border-color 0.3s;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.upload-dropzone:hover, .upload-dropzone.dragover {
+    border-color: var(--neon-green);
+    background: rgba(57, 255, 20, 0.05);
+}
+
+.file-input {
+    display: none;
+}
+
+.upload-icon {
+    font-size: 2.5rem;
+    margin-bottom: 15px;
+}
+
+/* Output Console */
+.stdout-console {
+    background-color: #000;
+    border: 1px solid var(--border-color);
+    padding: 15px;
+    height: 160px;
+    overflow-y: auto;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #8afc7e;
+    margin-top: 15px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.9);
+}
+
+.stdout-console p {
+    margin-bottom: 5px;
+}
+
+.stdout-error {
+    color: var(--neon-pink) !important;
+}
+
+.stdout-success {
+    color: var(--neon-cyan) !important;
+}
+
+/* Form Styles */
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+}
+
+input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    width: 100%;
+    background-color: #000;
+    border: 1px solid var(--border-color);
+    padding: 10px;
+    color: var(--neon-green);
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+    outline: none;
+}
+
+input:focus, select:focus, textarea:focus {
+    border-color: var(--neon-green);
+    box-shadow: var(--neon-green-glow);
+}
+
+/* Buttons */
+.cyber-button {
+    background-color: transparent;
+    border: 1px solid var(--neon-green);
+    color: var(--neon-green);
+    padding: 10px 20px;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+    box-shadow: var(--neon-green-glow);
+    display: inline-block;
+    text-align: center;
+}
+
+.cyber-button:hover {
+    background-color: var(--neon-green);
+    color: #000;
+    box-shadow: 0 0 15px var(--neon-green);
+}
+
+/* Grid layout for modules */
+.module-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
+    .module-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Drag and Drop Reordering elements */
+.file-list {
+    margin-top: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.file-item {
+    width: 140px;
+    background: #090909;
+    border: 1px solid var(--border-color);
+    padding: 10px;
+    border-radius: 2px;
+    cursor: grab;
+    position: relative;
+    box-shadow: var(--neon-green-glow);
+}
+
+.file-item:active {
+    cursor: grabbing;
+    opacity: 0.8;
+}
+
+.file-item .page-thumbnail {
+    width: 100%;
+    height: 130px;
+    background: #111;
+    border: 1px solid #222;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 8px;
+    overflow: hidden;
+}
+
+.file-item .page-thumbnail img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.file-item .file-name {
+    font-size: 0.7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #888;
+}
+
+.file-item .remove-btn {
+    position: absolute;
+    top: 4px; right: 4px;
+    background: var(--neon-pink);
+    color: #000;
+    border: none;
+    width: 18px; height: 18px;
+    font-size: 0.7rem;
+    line-height: 18px;
+    text-align: center;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* Terminal Console Interface */
+.terminal-console-wrapper {
+    margin-bottom: 25px;
+}
+
+.terminal-header {
+    background-color: rgba(57, 255, 20, 0.15);
+    border: 1px solid var(--border-color);
+    border-bottom: none;
+    padding: 8px 15px;
+    font-size: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.terminal-body {
+    background-color: #000;
+    border: 1px solid var(--border-color);
+    padding: 15px;
+    height: 250px;
+    overflow-y: auto;
+    font-size: 0.85rem;
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.9);
+}
+
+.terminal-prompt-line {
+    display: flex;
+    align-items: center;
+    background-color: #000;
+    border: 1px solid var(--border-color);
+    border-top: none;
+    padding: 8px 15px;
+}
+
+.terminal-prompt-symbol {
+    color: var(--neon-green);
+    font-weight: bold;
+    margin-right: 10px;
+}
+
+.terminal-input {
+    flex-grow: 1;
+    background: transparent;
+    border: none;
+    color: var(--neon-green);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    outline: none;
+}
+
+/* PDF Canvas Editor (for Drawing/Redacting/Signing) */
+.pdf-editor-container {
+    display: flex;
+    gap: 20px;
+}
+
+.canvas-viewport {
+    background-color: #111;
+    border: 1px solid var(--border-color);
+    flex-grow: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+    min-height: 500px;
+    position: relative;
+}
+
+.editor-canvas-wrapper {
+    position: relative;
+}
+
+#pdf-render-canvas {
+    background-color: #fff;
+}
+
+#overlay-drawing-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    cursor: crosshair;
+}
+
+.editor-controls {
+    width: 250px;
+    flex-shrink: 0;
+}
+
+/* Camera scan viewport */
+.camera-viewport {
+    width: 100%;
+    max-width: 500px;
+    height: 375px;
+    background-color: #050505;
+    border: 1px solid var(--border-color);
+    margin-bottom: 15px;
+    position: relative;
+    overflow: hidden;
+}
+
+#video-feed {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.scan-indicator {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 2px;
+    background-color: var(--neon-green);
+    box-shadow: 0 0 10px var(--neon-green);
+    animation: scan-line 2.5s linear infinite;
+}
+
+@keyframes scan-line {
+    0% { top: 0%; }
+    50% { top: 100%; }
+    100% { top: 0%; }
+}

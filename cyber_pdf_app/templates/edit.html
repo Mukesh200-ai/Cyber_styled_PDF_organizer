@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cyber-panel">
+    <h2 style="text-shadow: var(--neon-green-glow); margin-bottom: 15px;">[03] PDF EDITING & ANNOTATION LAYER</h2>
+    <p style="font-size: 0.85rem; margin-bottom: 20px;">Direct layer modification tool. Replace vectors, overwrite text blocks, inject shapes, fill form fields, or scrub content.</p>
+
+    <!-- Visual Editor Workstation layout -->
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <button class="cyber-button" onclick="switchEditTab('text')">Text Search/Replace</button>
+        <button class="cyber-button" onclick="switchEditTab('markup')">Visual Markup & Redact</button>
+        <button class="cyber-button" onclick="switchEditTab('stamp')">Stamps & Numbers</button>
+        <button class="cyber-button" onclick="switchEditTab('structure')">Form & Bookmarks</button>
+    </div>
+
+    <!-- Active PDF File Uploader -->
+    <div class="cyber-panel cyan-theme" id="editor-file-loader" style="margin-bottom: 20px;">
+        <label>ACTIVE WORKSPACE DOCUMENT:</label>
+        <input type="file" id="editor-pdf-file" accept=".pdf" style="margin-bottom: 10px;">
+        <div id="pdf-page-indicator" style="font-size: 0.8rem; display:none; color: var(--neon-cyan);">
+            PAGE: <span id="current-page-num">1</span> / <span id="total-pages-num">1</span>
+            <button class="cyber-button" style="padding: 2px 8px; font-size: 0.7rem; margin-left: 10px;" onclick="changeEditPage(-1)">PREV</button>
+            <button class="cyber-button" style="padding: 2px 8px; font-size: 0.7rem; margin-left: 5px;" onclick="changeEditPage(1)">NEXT</button>
+        </div>
+    </div>
+
+    <div class="pdf-editor-container">
+        <!-- CANVAS DRAWING VIEWPORT -->
+        <div class="canvas-viewport" id="viewport-wrapper">
+            <div class="editor-canvas-wrapper" id="canvas-frame" style="display: none;">
+                <canvas id="pdf-render-canvas"></canvas>
+                <canvas id="overlay-drawing-canvas"></canvas>
+            </div>
+            <div id="viewport-placeholder" style="color: #444; font-size: 1.1rem; text-align: center; width: 100%;">
+                [NO ACTIVE VECTOR MAP LOADED]<br>
+                Upload a PDF file in the console above to begin layer manipulation.
+            </div>
+        </div>
+
+        <!-- CONTROLS SIDE PANEL -->
+        <div class="editor-controls">
+            <!-- TAB: TEXT SEARCH & REPLACE -->
+            <div id="edittab-text" class="edit-tab-content">
+                <h4 style="margin-bottom: 10px;">&gt; VECTOR TEXT EDITING</h4>
+                <label for="search-text">SEARCH PATTERN:</label>
+                <input type="text" id="search-text" placeholder="String to search...">
+                
+                <label for="replace-text">REPLACEMENT TEXT:</label>
+                <input type="text" id="replace-text" placeholder="String to insert...">
+                
+                <button class="cyber-button" onclick="executeTextReplace()">REPLACE TEXT</button>
+            </div>
+
+            <!-- TAB: VISUAL MARKUP -->
+            <div id="edittab-markup" class="edit-tab-content" style="display:none;">
+                <h4 style="margin-bottom: 10px;">&gt; MARKUP SUBROUTINE</h4>
+                
+                <label for="markup-tool">DRAW TOOL:</label>
+                <select id="markup-tool" onchange="switchMarkupTool()">
+                    <option value="none">Cursor (Select)</option>
+                    <option value="highlight">Highlight Text</option>
+                    <option value="underline">Underline Text</option>
+                    <option value="strikeout">Strikeout Text</option>
+                    <option value="freehand">Freehand Pen</option>
+                    <option value="redact">Redaction Rect</option>
+                    <option value="rect">Draw Rectangle</option>
+                    <option value="line">Draw Line</option>
+                    <option value="arrow">Draw Arrow</option>
+                    <option value="comment">Add Comment Pin</option>
+                </select>
+
+                <div id="color-picker-group" style="margin-bottom: 10px;">
+                    <label for="markup-color">COLOR:</label>
+                    <select id="markup-color">
+                        <option value="#39ff14">NEON GREEN</option>
+                        <option value="#00f0ff">CYBER CYAN</option>
+                        <option value="#ff007f">NEON PINK</option>
+                        <option value="#ffb300">AMBER</option>
+                        <option value="#000000">BLACK</option>
+                    </select>
+                </div>
+
+                <div id="comment-text-group" style="display:none; margin-bottom: 10px;">
+                    <label for="comment-text">COMMENT PIN TEXT:</label>
+                    <textarea id="comment-text" placeholder="Type annotation..."></textarea>
+                </div>
+
+                <div id="image-embed-group" style="margin-bottom: 15px;">
+                    <label for="image-embed-file">EMBED IMAGE (PNG/JPG):</label>
+                    <input type="file" id="image-embed-file" accept="image/*">
+                </div>
+
+                <button class="cyber-button" onclick="saveMarkupElements()" style="width: 100%; margin-bottom: 8px;">APPLY MARKUP</button>
+                <button class="cyber-button" onclick="clearMarkupQueue()" style="width: 100%; border-color: var(--neon-pink); color: var(--neon-pink);">CLEAR QUEUE</button>
+            </div>
+
+            <!-- TAB: STAMPS & NUMBERS -->
+            <div id="edittab-stamp" class="edit-tab-content" style="display:none;">
+                <h4 style="margin-bottom: 10px;">&gt; OVERLAY ENGINE</h4>
+                
+                <div style="border-bottom: 1px dashed #333; padding-bottom: 15px; margin-bottom: 15px;">
+                    <h5 style="margin-bottom: 8px; color: var(--neon-cyan);">[ ADD WATERMARK ]</h5>
+                    <label for="wm-text">WATERMARK STAMP TEXT:</label>
+                    <input type="text" id="wm-text" value="RESTRICTED">
+                    
+                    <label for="wm-opacity">OPACITY (0.1 - 1.0):</label>
+                    <input type="number" id="wm-opacity" value="0.2" min="0.1" max="1.0" step="0.1">
+                    
+                    <label for="wm-rotation">ROTATION (DEGREES):</label>
+                    <input type="number" id="wm-rotation" value="45">
+
+                    <label for="wm-color">STAMP COLOR:</label>
+                    <select id="wm-color">
+                        <option value="#39ff14">MATRIX GREEN</option>
+                        <option value="#ff007f">NEON PINK</option>
+                        <option value="#00f0ff">CYBER CYAN</option>
+                    </select>
+                    
+                    <button class="cyber-button" onclick="executeWatermark()">STAMP WATERMARK</button>
+                </div>
+
+                <div>
+                    <h5 style="margin-bottom: 8px; color: var(--neon-cyan);">[ PAGE NUMBERS ]</h5>
+                    <label for="pn-format">FORMAT STR:</label>
+                    <input type="text" id="pn-format" value="Page {page} of {total}">
+                    
+                    <label for="pn-position">ALIGNMENT:</label>
+                    <select id="pn-position">
+                        <option value="bottom_right">BOTTOM RIGHT</option>
+                        <option value="bottom_center">BOTTOM CENTER</option>
+                        <option value="bottom_left">BOTTOM LEFT</option>
+                        <option value="top_right">TOP RIGHT</option>
+                        <option value="top_center">TOP CENTER</option>
+                        <option value="top_left">TOP LEFT</option>
+                    </select>
+                    
+                    <button class="cyber-button" onclick="executePageNumbers()">STAMP PAGE NUMBERS</button>
+                </div>
+            </div>
+
+            <!-- TAB: FORM & BOOKMARKS -->
+            <div id="edittab-structure" class="edit-tab-content" style="display:none;">
+                <h4 style="margin-bottom: 10px;">&gt; SHELL CONFIGURATION</h4>
+                
+                <div style="border-bottom: 1px dashed #333; padding-bottom: 15px; margin-bottom: 15px;">
+                    <h5 style="margin-bottom: 8px; color: var(--neon-amber);">[ FILL ACTIVE FORM FIELDS ]</h5>
+                    <button class="cyber-button" onclick="queryFormFields()" style="margin-bottom: 10px;">SCAN FOR FORM FIELDS</button>
+                    <div id="form-fields-container" style="font-size: 0.8rem; max-height: 150px; overflow-y: auto;">
+                        <p style="color:#666;">No fields scanned.</p>
+                    </div>
+                    <button class="cyber-button" id="save-form-fields-btn" style="display:none; margin-top: 10px;" onclick="executeFillForm()">FILL FORM FIELDS</button>
+                </div>
+
+                <div style="border-bottom: 1px dashed #333; padding-bottom: 15px; margin-bottom: 15px;">
+                    <h5 style="margin-bottom: 8px; color: var(--neon-amber);">[ DOCUMENT OUTLINE / BOOKMARKS ]</h5>
+                    <label for="bookmark-title">BOOKMARK TITLE:</label>
+                    <input type="text" id="bookmark-title" placeholder="e.g. Chapter 1">
+                    <label for="bookmark-page">TARGET PAGE NUM (1-based):</label>
+                    <input type="number" id="bookmark-page" value="1" min="1">
+                    <button class="cyber-button" onclick="addBookmarkItem()">QUEUE BOOKMARK</button>
+                    <div id="bookmarks-queue-list" style="margin-top: 10px; font-size: 0.75rem; color:#888;"></div>
+                    <button class="cyber-button" id="execute-bookmarks-btn" style="display:none; margin-top: 10px;" onclick="executeSaveBookmarks()">SAVE BOOKMARKS</button>
+                </div>
+
+                <div>
+                    <h5 style="margin-bottom: 8px; color: var(--neon-amber);">[ EMBED FILE ATTACHMENTS ]</h5>
+                    <label for="attachment-input">SELECT FILE TO EMBED:</label>
+                    <input type="file" id="attachment-input">
+                    <button class="cyber-button" onclick="executeEmbedAttachment()">EMBED ATTACHMENT</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Output terminal log -->
+    <div class="stdout-console" id="edit-log">
+        <p>[STDOUT INITIALIZED: EDIT_DAEMON READY]</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/editor.js') }}"></script>
+{% endblock %}

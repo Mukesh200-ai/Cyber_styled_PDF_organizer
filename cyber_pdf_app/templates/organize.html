@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cyber-panel cyan-theme">
+    <h2 style="text-shadow: var(--neon-cyan-glow); margin-bottom: 15px;">[01] PDF ORGANIZE & MANIPULATE SYSTEM</h2>
+    <p style="font-size: 0.85rem; margin-bottom: 20px;">Combine multiple files, extract/delete page clusters, or reorder sheets with terminal interface controls.</p>
+
+    <!-- Sub-tab panel selector -->
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <button class="cyber-button" onclick="switchSubTab('merge')">Merge PDFs</button>
+        <button class="cyber-button" onclick="switchSubTab('split')">Split PDF</button>
+        <button class="cyber-button" onclick="switchSubTab('remove')">Remove Pages</button>
+        <button class="cyber-button" onclick="switchSubTab('extract')">Extract Pages</button>
+        <button class="cyber-button" onclick="switchSubTab('reorder')">Reorder Pages</button>
+    </div>
+
+    <!-- MERGE INTERFACE -->
+    <div id="subtab-merge" class="subtab-content">
+        <h3 style="margin-bottom: 15px;">&gt; COMBINE MULTIPLE DOCUMENTS</h3>
+        <div class="upload-dropzone" id="merge-dropzone" onclick="document.getElementById('merge-input').click()">
+            <div class="upload-icon">📁</div>
+            <p>DRAG & DROP MULTIPLE PDFs OR CLICK TO BROWSE</p>
+            <input type="file" id="merge-input" class="file-input" multiple accept=".pdf">
+        </div>
+        
+        <div id="merge-files-container" style="display:none; margin-bottom:15px;">
+            <label>QUEUE FILES (DRAG TO REORDER CONCATENATION ORDER):</label>
+            <div class="file-list" id="merge-file-list"></div>
+        </div>
+
+        <button class="cyber-button" id="execute-merge-btn" style="display:none;" onclick="executeMerge()">EXECUTE MERGE SEQUENCE</button>
+    </div>
+
+    <!-- SPLIT INTERFACE -->
+    <div id="subtab-split" class="subtab-content" style="display:none;">
+        <h3 style="margin-bottom: 15px;">&gt; SPLIT SPECIFIC PAGE RANGES</h3>
+        <div class="upload-dropzone" id="split-dropzone" onclick="document.getElementById('split-input').click()">
+            <div class="upload-icon">📁</div>
+            <p>DRAG & DROP A PDF OR CLICK TO BROWSE</p>
+            <input type="file" id="split-input" class="file-input" accept=".pdf">
+        </div>
+        
+        <div id="split-settings" style="display:none;">
+            <div id="split-preview" class="file-list" style="margin-bottom: 15px;"></div>
+            
+            <label for="split-ranges">PAGE RANGES (comma-separated, e.g. "1-3, 5, 7-10" or "all"):</label>
+            <input type="text" id="split-ranges" placeholder="e.g. 1-2, 4, 6-8">
+            <button class="cyber-button" onclick="executeSplit()">EXECUTE SPLIT SEQUENCE</button>
+        </div>
+    </div>
+
+    <!-- REMOVE PAGES INTERFACE -->
+    <div id="subtab-remove" class="subtab-content" style="display:none;">
+        <h3 style="margin-bottom: 15px;">&gt; DELETE PAGE INDEXES FROM PDF</h3>
+        <div class="upload-dropzone" id="remove-dropzone" onclick="document.getElementById('remove-input').click()">
+            <div class="upload-icon">📁</div>
+            <p>DRAG & DROP A PDF TO DISSECT</p>
+            <input type="file" id="remove-input" class="file-input" accept=".pdf">
+        </div>
+
+        <div id="remove-settings" style="display:none;">
+            <label>CLICK TO SELECT PAGES FOR REMOVAL (HIGHLIGHTED IN RED):</label>
+            <div class="file-list" id="remove-preview"></div>
+            <button class="cyber-button" style="margin-top: 15px;" onclick="executeRemove()">DELETE SELECTED PAGES</button>
+        </div>
+    </div>
+
+    <!-- EXTRACT PAGES INTERFACE -->
+    <div id="subtab-extract" class="subtab-content" style="display:none;">
+        <h3 style="margin-bottom: 15px;">&gt; EXTRACT ISOLATED SHEETS</h3>
+        <div class="upload-dropzone" id="extract-dropzone" onclick="document.getElementById('extract-input').click()">
+            <div class="upload-icon">📁</div>
+            <p>DRAG & DROP A PDF TO HARVEST</p>
+            <input type="file" id="extract-input" class="file-input" accept=".pdf">
+        </div>
+
+        <div id="extract-settings" style="display:none;">
+            <label>CLICK TO SELECT PAGES TO HARVEST (HIGHLIGHTED IN BLUE):</label>
+            <div class="file-list" id="extract-preview"></div>
+            
+            <div style="margin-top: 15px; margin-bottom: 15px;">
+                <input type="checkbox" id="extract-zip" style="margin-right: 5px;">
+                <label for="extract-zip" style="display:inline;">DOWNLOAD INDEPENDENT FILES COMPRESSED IN ZIP ARCHIVE</label>
+            </div>
+            
+            <button class="cyber-button" onclick="executeExtract()">EXTRACT PAGES</button>
+        </div>
+    </div>
+
+    <!-- REORDER PAGES INTERFACE -->
+    <div id="subtab-reorder" class="subtab-content" style="display:none;">
+        <h3 style="margin-bottom: 15px;">&gt; INTERACTIVE PAGE REORGANIZER</h3>
+        <div class="upload-dropzone" id="reorder-dropzone" onclick="document.getElementById('reorder-input').click()">
+            <div class="upload-icon">📁</div>
+            <p>DRAG & DROP A PDF TO RESTRUCTURE</p>
+            <input type="file" id="reorder-input" class="file-input" accept=".pdf">
+        </div>
+
+        <div id="reorder-settings" style="display:none;">
+            <label>DRAG AND DROP THUMBNAILS TO REARRANGE SHEET ORDER:</label>
+            <div class="file-list" id="reorder-preview"></div>
+            <button class="cyber-button" style="margin-top: 15px;" onclick="executeReorder()">COMPILE WITH NEW MATRIX CONFIG</button>
+        </div>
+    </div>
+
+    <!-- Output terminal log -->
+    <div class="stdout-console" id="organize-log">
+        <p>[STDOUT INITIALIZED: ORGANIZE_DAEMON READY]</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Include organizer javascript logic -->
+<script src="{{ url_for('static', filename='js/organizer.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cyber-panel pink-theme">
+    <h2 style="text-shadow: var(--neon-pink-glow); margin-bottom: 15px;">[02] PDF FORMAT CONVERSION TERMINAL</h2>
+    <p style="font-size: 0.85rem; margin-bottom: 20px;">Transpile documents between standard binary frames (Office, Images, HTML) and PDF containers.</p>
+
+    <div class="module-grid">
+        <!-- CONVERT TO PDF PANEL -->
+        <div class="cyber-panel">
+            <h3 style="margin-bottom: 15px; text-shadow: var(--neon-green-glow);">&gt; SOURCE_FORMAT --&gt; PDF</h3>
+            
+            <label for="to-pdf-format">SELECT SOURCE FORMAT:</label>
+            <select id="to-pdf-format" onchange="toggleToPdfSettings()">
+                <option value="jpg">JPG / PNG Images</option>
+                <option value="docx">Word (.docx, .doc)</option>
+                <option value="pptx">PowerPoint (.pptx, .ppt)</option>
+                <option value="xlsx">Excel (.xlsx, .xls)</option>
+                <option value="html">HTML Webpage URL</option>
+            </select>
+
+            <!-- HTML URL Input -->
+            <div id="html-url-group" style="display:none; margin-bottom: 15px;">
+                <label for="html-url">WEBPAGE TARGET URL:</label>
+                <input type="text" id="html-url" placeholder="https://example.com">
+            </div>
+
+            <!-- Standard File Dropzone -->
+            <div id="to-pdf-dropzone-group">
+                <div class="upload-dropzone" id="to-pdf-dropzone" onclick="document.getElementById('to-pdf-input').click()">
+                    <div class="upload-icon">📁</div>
+                    <p id="to-pdf-dropzone-text">DRAG & DROP SOURCE FILE(S)</p>
+                    <input type="file" id="to-pdf-input" class="file-input" multiple>
+                </div>
+            </div>
+
+            <!-- Image Options -->
+            <div id="image-settings-group" style="margin-bottom: 15px;">
+                <label for="image-orientation">ORIENTATION:</label>
+                <select id="image-orientation">
+                    <option value="portrait">PORTRAIT</option>
+                    <option value="landscape">LANDSCAPE</option>
+                    <option value="auto">AUTO-FIT</option>
+                </select>
+                
+                <label for="image-margin">MARGINS (IN PX):</label>
+                <input type="number" id="image-margin" value="0" min="0" max="100">
+            </div>
+
+            <button class="cyber-button" onclick="executeConvertToPdf()">COMPILE TO PDF</button>
+        </div>
+
+        <!-- CONVERT FROM PDF PANEL -->
+        <div class="cyber-panel cyan-theme">
+            <h3 style="margin-bottom: 15px; text-shadow: var(--neon-cyan-glow);">&gt; PDF --&gt; TARGET_FORMAT</h3>
+            
+            <label for="from-pdf-format">SELECT OUTPUT FORMAT:</label>
+            <select id="from-pdf-format">
+                <option value="docx">Word Document (.docx)</option>
+                <option value="pptx">PowerPoint Presentation (.pptx)</option>
+                <option value="xlsx">Excel Spreadsheet (.xlsx)</option>
+                <option value="jpg">Extract JPG Images</option>
+                <option value="pdfa">ISO PDF/A Archival</option>
+            </select>
+
+            <div class="upload-dropzone" id="from-pdf-dropzone" onclick="document.getElementById('from-pdf-input').click()">
+                <div class="upload-icon">📁</div>
+                <p id="from-pdf-dropzone-text">DRAG & DROP A PDF DOCUMENT</p>
+                <input type="file" id="from-pdf-input" class="file-input" accept=".pdf">
+            </div>
+
+            <button class="cyber-button" onclick="executeConvertFromPdf()">EXTRACT FROM PDF</button>
+        </div>
+    </div>
+
+    <!-- Output terminal log -->
+    <div class="stdout-console" id="convert-log">
+        <p>[STDOUT INITIALIZED: CONVERSION_DAEMON READY]</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const toPdfInput = document.getElementById('to-pdf-input');
+    const fromPdfInput = document.getElementById('from-pdf-input');
+    
+    // Track files
+    let toPdfFiles = [];
+    let fromPdfFile = null;
+
+    function logMsg(msg, isError = false, isSuccess = false) {
+        const consoleBox = document.getElementById('convert-log');
+        const p = document.createElement('p');
+        p.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+        if (isError) p.className = 'stdout-error';
+        if (isSuccess) p.className = 'stdout-success';
+        consoleBox.appendChild(p);
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+
+    // Toggle forms based on select format
+    function toggleToPdfSettings() {
+        const fmt = document.getElementById('to-pdf-format').value;
+        const imgOpt = document.getElementById('image-settings-group');
+        const htmlOpt = document.getElementById('html-url-group');
+        const dropzoneOpt = document.getElementById('to-pdf-dropzone-group');
+        const input = document.getElementById('to-pdf-input');
+
+        if (fmt === 'jpg') {
+            imgOpt.style.display = 'block';
+            htmlOpt.style.display = 'none';
+            dropzoneOpt.style.display = 'block';
+            input.setAttribute('multiple', 'true');
+            input.setAttribute('accept', '.jpg,.jpeg,.png');
+            document.getElementById('to-pdf-dropzone-text').innerText = "DRAG & DROP MULTIPLE JPG/PNG FILES";
+        } else if (fmt === 'html') {
+            imgOpt.style.display = 'none';
+            htmlOpt.style.display = 'block';
+            dropzoneOpt.style.display = 'none';
+        } else {
+            imgOpt.style.display = 'none';
+            htmlOpt.style.display = 'none';
+            dropzoneOpt.style.display = 'block';
+            input.removeAttribute('multiple');
+            if (fmt === 'docx') input.setAttribute('accept', '.docx,.doc');
+            else if (fmt === 'pptx') input.setAttribute('accept', '.pptx,.ppt');
+            else if (fmt === 'xlsx') input.setAttribute('accept', '.xlsx,.xls');
+            document.getElementById('to-pdf-dropzone-text').innerText = `DRAG & DROP A .${fmt.toUpperCase()} FILE`;
+        }
+    }
+
+    // Event listeners
+    toPdfInput.addEventListener('change', function() {
+        toPdfFiles = Array.from(this.files);
+        logMsg(`Loaded ${toPdfFiles.length} files for compiling.`);
+    });
+    fromPdfInput.addEventListener('change', function() {
+        fromPdfFile = this.files[0];
+        if (fromPdfFile) logMsg(`Loaded PDF for extraction: ${fromPdfFile.name}`);
+    });
+
+    // Dropzone logic
+    const dzTo = document.getElementById('to-pdf-dropzone');
+    dzTo.addEventListener('dragover', (e) => { e.preventDefault(); dzTo.classList.add('dragover'); });
+    dzTo.addEventListener('dragleave', () => { dzTo.classList.remove('dragover'); });
+    dzTo.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dzTo.classList.remove('dragover');
+        toPdfFiles = Array.from(e.dataTransfer.files);
+        logMsg(`Dropped ${toPdfFiles.length} files for compiling.`);
+    });
+
+    const dzFrom = document.getElementById('from-pdf-dropzone');
+    dzFrom.addEventListener('dragover', (e) => { e.preventDefault(); dzFrom.classList.add('dragover'); });
+    dzFrom.addEventListener('dragleave', () => { dzFrom.classList.remove('dragover'); });
+    dzFrom.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dzFrom.classList.remove('dragover');
+        fromPdfFile = e.dataTransfer.files[0];
+        if (fromPdfFile) logMsg(`Dropped PDF: ${fromPdfFile.name}`);
+    });
+
+    async function executeConvertToPdf() {
+        const fmt = document.getElementById('to-pdf-format').value;
+        const formData = new FormData();
+        formData.append('action', 'to_pdf');
+        formData.append('format', fmt);
+
+        if (fmt === 'html') {
+            const url = document.getElementById('html-url').value.trim();
+            if (!url) return logMsg("Error: Target URL cannot be empty.", true);
+            formData.append('url', url);
+            logMsg(`Crawling and parsing webpage structure: ${url}...`);
+        } else {
+            if (toPdfFiles.length === 0) return logMsg("Error: Select files to upload.", true);
+            toPdfFiles.forEach(file => formData.append('file', file));
+            
+            if (fmt === 'jpg') {
+                formData.append('orientation', document.getElementById('image-orientation').value);
+                formData.append('margin', document.getElementById('image-margin').value);
+            }
+            logMsg(`Uploading ${toPdfFiles.length} items to conversion server...`);
+        }
+
+        sendAjax('/api/convert', formData);
+    }
+
+    async function executeConvertFromPdf() {
+        if (!fromPdfFile) return logMsg("Error: Missing PDF source.", true);
+        const fmt = document.getElementById('from-pdf-format').value;
+        
+        logMsg(`De-compiling PDF container. Output target: ${fmt.toUpperCase()}...`);
+        const formData = new FormData();
+        formData.append('action', 'from_pdf');
+        formData.append('format', fmt);
+        formData.append('file', fromPdfFile);
+
+        sendAjax('/api/convert', formData);
+    }
+
+    async function sendAjax(url, formData) {
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            
+            if (response.ok && result.download_url) {
+                logMsg(`De-compiling sequence [SUCCESS]. Compiled files ready.`, false, true);
+                
+                const btn = document.createElement('a');
+                btn.href = result.download_url;
+                btn.className = 'cyber-button';
+                btn.style.borderColor = 'var(--neon-pink)';
+                btn.style.color = 'var(--neon-pink)';
+                btn.style.marginTop = '10px';
+                btn.style.display = 'block';
+                btn.innerText = `DOWNLOAD RESOURCE: ${result.download_url.split('/').pop()}`;
+                
+                document.getElementById('convert-log').appendChild(btn);
+                document.getElementById('convert-log').scrollTop = document.getElementById('convert-log').scrollHeight;
+            } else {
+                logMsg(`Daemon error: ${result.error || 'Conversion error'}`, true);
+            }
+        } catch (err) {
+            logMsg(`Network failure: ${err.message}`, true);
+        }
+    }
+
+    // Run setup on load
+    toggleToPdfSettings();
+</script>
+{% endblock %}

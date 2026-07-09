@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="terminal-console-wrapper">
+    <div class="terminal-header">
+        <span>CYBERPUNK_SHELL: ~/root</span>
+        <span>bash - 80x24</span>
+    </div>
+    <div class="terminal-body" id="shell-log">
+        <p>[SYSTEM BOOT SEQUENCE INITIALIZED...]</p>
+        <p>loading modules: pypdf... PyMuPDF... pdf2docx... Pillow... [OK]</p>
+        <p>scanning directory: uploads/... outputs/... [OK]</p>
+        <p>running background sweep daemon... [READY]</p>
+        <p>------------------------------------------------------------</p>
+        <p>Welcome to CYBER_PDF_SHELL version 2.0.0-LTS (Windows-x64)</p>
+        <p>Type <span style="color: var(--neon-cyan);">"help"</span> for a list of available PDF operations and terminal routines.</p>
+        <p>------------------------------------------------------------</p>
+    </div>
+    <div class="terminal-prompt-line">
+        <span class="terminal-prompt-symbol">guest@cyber-pdf:~$</span>
+        <input type="text" class="terminal-input" id="terminal-shell-input" autofocus placeholder="Type a command...">
+    </div>
+</div>
+
+<div class="module-grid">
+    <div class="cyber-panel">
+        <h3 style="margin-bottom: 10px; text-shadow: var(--neon-green-glow);">[ SYSTEM STATUS ]</h3>
+        <p>Sweeper: ACTIVE (every 300s)</p>
+        <p>Clean Interval: Files older than 15 mins</p>
+        <p>Upload Folder: <span style="color: #666; font-size: 0.75rem;">~/uploads</span></p>
+        <p>Output Folder: <span style="color: #666; font-size: 0.75rem;">~/outputs</span></p>
+    </div>
+    <div class="cyber-panel cyan-theme">
+        <h3 style="margin-bottom: 10px; text-shadow: var(--neon-cyan-glow);">[ QUICK SHORTCUTS ]</h3>
+        <ul style="list-style-type: square; margin-left: 20px; font-size: 0.85rem; line-height: 1.6;">
+            <li>Type <span style="color:#fff;">"merge"</span> / <span style="color:#fff;">"split"</span> to organize pages.</li>
+            <li>Type <span style="color:#fff;">"convert"</span> to access format conversions.</li>
+            <li>Type <span style="color:#fff;">"edit"</span> / <span style="color:#fff;">"sign"</span> to draw or modify pdfs.</li>
+            <li>Type <span style="color:#fff;">"scan"</span> to initialize camera framework.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Console log routing JS logic
+    const terminalInput = document.getElementById('terminal-shell-input');
+    const shellLog = document.getElementById('shell-log');
+
+    terminalInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const val = this.value.trim().toLowerCase();
+            const cmdLine = document.createElement('p');
+            cmdLine.innerHTML = `<span class="terminal-prompt-symbol">guest@cyber-pdf:~$</span> ${this.value}`;
+            shellLog.appendChild(cmdLine);
+            
+            const responseLine = document.createElement('p');
+            
+            switch(val) {
+                case 'help':
+                    responseLine.innerHTML = `
+                        Available commands:<br>
+                        - <span style="color: var(--neon-cyan);">merge</span>: Combine multiple PDF files into one.<br>
+                        - <span style="color: var(--neon-cyan);">split</span>: Extract page ranges or split PDF.<br>
+                        - <span style="color: var(--neon-cyan);">convert</span>: Open conversion toolkit page.<br>
+                        - <span style="color: var(--neon-cyan);">edit</span>: Edit text, add shapes, annotations, forms.<br>
+                        - <span style="color: var(--neon-cyan);">protect</span> / <span style="color: var(--neon-cyan);">unlock</span>: PDF Security controls.<br>
+                        - <span style="color: var(--neon-cyan);">scan</span>: Initialize mobile/webcam PDF scanner.<br>
+                        - <span style="color: var(--neon-cyan);">status</span>: Query daemon stats and directory size.<br>
+                        - <span style="color: var(--neon-cyan);">clear</span>: Empty terminal buffer.
+                    `;
+                    break;
+                case 'merge':
+                case 'split':
+                    responseLine.innerHTML = "Redirecting to Organize Module...";
+                    setTimeout(() => window.location.href = '/organize', 1000);
+                    break;
+                case 'convert':
+                    responseLine.innerHTML = "Redirecting to Convert Module...";
+                    setTimeout(() => window.location.href = '/convert', 1000);
+                    break;
+                case 'edit':
+                    responseLine.innerHTML = "Redirecting to Edit Module...";
+                    setTimeout(() => window.location.href = '/edit', 1000);
+                    break;
+                case 'protect':
+                case 'unlock':
+                case 'sign':
+                    responseLine.innerHTML = "Redirecting to Security Module...";
+                    setTimeout(() => window.location.href = '/security', 1000);
+                    break;
+                case 'scan':
+                    responseLine.innerHTML = "Redirecting to Camera Scan Module...";
+                    setTimeout(() => window.location.href = '/scan', 1000);
+                    break;
+                case 'clear':
+                    shellLog.innerHTML = '';
+                    this.value = '';
+                    return;
+                case 'status':
+                    responseLine.innerHTML = `
+                        [SYSTEM REPORT]<br>
+                        - Sweeper thread: ONLINE<br>
+                        - Working directories: verified (uploads, outputs)<br>
+                        - Connection: secure (localhost)<br>
+                        - Server memory: stable
+                    `;
+                    break;
+                default:
+                    responseLine.innerHTML = `bash: command not found: ${val}. Type 'help' for options.`;
+                    responseLine.classList.add('stdout-error');
+            }
+            
+            shellLog.appendChild(responseLine);
+            this.value = '';
+            shellLog.scrollTop = shellLog.scrollHeight;
+        }
+    });
+</script>
+{% endblock %}

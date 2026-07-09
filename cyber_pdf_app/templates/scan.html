@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cyber-panel cyan-theme">
+    <h2 style="text-shadow: var(--neon-cyan-glow); margin-bottom: 15px;">[05] WEB CAMERA DOCUMENT SCANNING ENGINE</h2>
+    <p style="font-size: 0.85rem; margin-bottom: 20px;">Use local webcams or mobile camera interfaces to capture physical document frames, clean contrast channels, and compile PDFs.</p>
+
+    <div class="module-grid">
+        <!-- LIVE CAMERA FEED VIEWPORT -->
+        <div class="cyber-panel">
+            <h3 style="margin-bottom: 15px;">&gt; REAL-TIME FEED</h3>
+            
+            <div class="camera-viewport">
+                <video id="video-feed" autoplay playsinline></video>
+                <div class="scan-indicator" id="scanner-beam" style="display: none;"></div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button class="cyber-button" onclick="initializeCamera()">ACTIVATE CAMERA</button>
+                <button class="cyber-button" onclick="captureFrame()" id="snap-btn" style="display: none; border-color: var(--neon-cyan); color: var(--neon-cyan);">SNAPSHOT FRAME</button>
+            </div>
+        </div>
+
+        <!-- CAPTURED SHEETS QUEUE -->
+        <div class="cyber-panel">
+            <h3 style="margin-bottom: 15px; text-shadow: var(--neon-cyan-glow);">&gt; SCANNED QUEUE</h3>
+            
+            <div style="margin-bottom: 10px; font-size: 0.8rem; color: var(--neon-cyan);">
+                TOTAL CAPTURED PAGES: <span id="captured-count">0</span>
+            </div>
+            
+            <div class="file-list" id="scan-captured-list" style="min-height: 180px; border: 1px dashed #222; padding: 10px; margin-bottom: 15px; background-color: #030303;">
+                <p style="color:#444; text-align: center; width: 100%; padding-top: 60px;">[QUEUE EMPTY - CAPTURE SNAPSHOTS]</p>
+            </div>
+            
+            <button class="cyber-button" onclick="executeCompileScan()" id="compile-scan-btn" style="display: none; width: 100%;">COMPILE SCANNED PDF</button>
+        </div>
+    </div>
+
+    <!-- Output terminal log -->
+    <div class="stdout-console" id="scan-log">
+        <p>[STDOUT INITIALIZED: SCAN_DAEMON READY]</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let videoStream = null;
+    let capturedFrames = []; // Array of Blobs
+
+    const videoFeed = document.getElementById('video-feed');
+    const scanList = document.getElementById('scan-captured-list');
+    const scannerBeam = document.getElementById('scanner-beam');
+    const snapBtn = document.getElementById('snap-btn');
+    const compileBtn = document.getElementById('compile-scan-btn');
+
+    function logMsg(msg, isError = false, isSuccess = false) {
+        const consoleBox = document.getElementById('scan-log');
+        const p = document.createElement('p');
+        p.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+        if (isError) p.className = 'stdout-error';
+        if (isSuccess) p.className = 'stdout-success';
+        consoleBox.appendChild(p);
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+
+    async function initializeCamera() {
+        logMsg("Initializing camera request permissions...");
+        try {
+            if (videoStream) {
+                // Toggle off
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+                videoFeed.srcObject = null;
+                scannerBeam.style.display = 'none';
+                snapBtn.style.display = 'none';
+                logMsg("Camera connection terminated.");
+                return;
+            }
+
+            const constraints = {
+                video: {
+                    facingMode: 'environment', // default to back camera on phones
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                },
+                audio: false
+            };
+
+            videoStream = await navigator.mediaDevices.getUserMedia(constraints);
+            videoFeed.srcObject = videoStream;
+            scannerBeam.style.display = 'block';
+            snapBtn.style.display = 'inline-block';
+            logMsg("Camera stream initialized [ACTIVE]. Device linked.", false, true);
+        } catch (e) {
+            logMsg(`Camera connection failed: ${e.message}`, true);
+        }
+    }
+
+    function captureFrame() {
+        if (!videoStream) return logMsg("Error: Camera feed inactive.", true);
+        
+        // Grab frame using canvas
+        const canvas = document.createElement('canvas');
+        canvas.width = videoFeed.videoWidth || 640;
+        canvas.height = videoFeed.videoHeight || 480;
+        
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(videoFeed, 0, 0, canvas.width, canvas.height);
+        
+        // Apply visual enhancements (B&W document optimization: high contrast)
+        enhanceImageContrast(ctx, canvas.width, canvas.height);
+        
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            capturedFrames.push(blob);
+            
+            // Add thumbnail to queue UI
+            renderScanQueue();
+            logMsg(`Captured page ${capturedFrames.length}. Canvas optimized for legibility.`);
+        }, 'image/jpeg', 0.85);
+    }
+
+    // High Contrast / Document legibility filter (greyscale thresholding approximation)
+    function enhanceImageContrast(ctx, w, h) {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i+1];
+            const b = data[i+2];
+            // Calculate luminance
+            const v = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            
+            // Enhance contrast: push light pixels to white, dark pixels to dark
+            let factor = 1.8; // contrast multiplier
+            let newVal = factor * (v - 128) + 128;
+            newVal = Math.max(0, Math.min(255, newVal));
+            
+            data[i] = newVal;
+            data[i+1] = newVal;
+            data[i+2] = newVal;
+        }
+        ctx.putImageData(imgData, 0, 0);
+    }
+
+    function renderScanQueue() {
+        scanList.innerHTML = '';
+        document.getElementById('captured-count').innerText = capturedFrames.length;
+        
+        if (capturedFrames.length === 0) {
+            scanList.innerHTML = `<p style="color:#444; text-align: center; width: 100%; padding-top: 60px;">[QUEUE EMPTY - CAPTURE SNAPSHOTS]</p>`;
+            compileBtn.style.display = 'none';
+            return;
+        }
+        
+        compileBtn.style.display = 'block';
+        
+        capturedFrames.forEach((blob, index) => {
+            const item = document.createElement('div');
+            item.className = 'file-item';
+            
+            const thumb = document.createElement('div');
+            thumb.className = 'page-thumbnail';
+            
+            // Create image thumbnail from blob
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(blob);
+            thumb.appendChild(img);
+            
+            const label = document.createElement('div');
+            label.className = 'file-name';
+            label.innerText = `Scanned Page ${index + 1}`;
+            
+            const remove = document.createElement('button');
+            remove.className = 'remove-btn';
+            remove.innerText = 'X';
+            remove.onclick = (e) => {
+                e.stopPropagation();
+                capturedFrames.splice(index, 1);
+                logMsg(`Deleted scan sheet ${index+1}.`);
+                renderScanQueue();
+            };
+            
+            item.appendChild(thumb);
+            item.appendChild(label);
+            item.appendChild(remove);
+            scanList.appendChild(item);
+        });
+    }
+
+    async function executeCompileScan() {
+        if (capturedFrames.length === 0) return;
+        logMsg(`Uploading ${capturedFrames.length} captured frames to PDF engine compilation core...`);
+        
+        const formData = new FormData();
+        capturedFrames.forEach((blob, i) => {
+            formData.append('images', blob, `scan_page_${i+1}.jpg`);
+        });
+        
+        try {
+            const response = await fetch('/api/scan', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            
+            if (response.ok && result.download_url) {
+                logMsg(`Compilation [SUCCESS]. Scanned PDF generated.`, false, true);
+                
+                const btn = document.createElement('a');
+                btn.href = result.download_url;
+                btn.className = 'cyber-button';
+                btn.style.borderColor = 'var(--neon-cyan)';
+                btn.style.color = 'var(--neon-cyan)';
+                btn.style.marginTop = '10px';
+                btn.style.display = 'block';
+                btn.innerText = `DOWNLOAD SCAN: ${result.download_url.split('/').pop()}`;
+                
+                document.getElementById('scan-log').appendChild(btn);
+                document.getElementById('scan-log').scrollTop = document.getElementById('scan-log').scrollHeight;
+                
+                // Clear queue
+                capturedFrames = [];
+                renderScanQueue();
+            } else {
+                logMsg(`Daemon error: ${result.error || 'Scan compilation failed'}`, true);
+            }
+        } catch (e) {
+            logMsg(`Network failure: ${e.message}`, true);
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,398 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cyber-panel amber-theme">
+    <h2 style="text-shadow: var(--neon-amber-glow); margin-bottom: 15px;">[04] PDF SECURITY & MANAGEMENT</h2>
+    <p style="font-size: 0.85rem; margin-bottom: 20px;">Manage access layers, inject electronic signatures, or compare documents for variance tracking.</p>
+
+    <!-- Sub-tab panel selector -->
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <button class="cyber-button" onclick="switchSecTab('protect')">Protect PDF</button>
+        <button class="cyber-button" onclick="switchSecTab('unlock')">Unlock PDF</button>
+        <button class="cyber-button" onclick="switchSecTab('sign')">Sign PDF (iLoveSign)</button>
+        <button class="cyber-button" onclick="switchSecTab('compare')">Compare PDFs</button>
+    </div>
+
+    <!-- PROTECT PDF -->
+    <div id="sectab-protect" class="sectab-content">
+        <h3 style="margin-bottom: 15px;">&gt; ENCRYPT DOCUMENT (AES-256)</h3>
+        <div class="upload-dropzone" onclick="document.getElementById('protect-input').click()">
+            <div class="upload-icon">🔒</div>
+            <p>DRAG & DROP A PDF TO ENCRYPT</p>
+            <input type="file" id="protect-input" class="file-input" accept=".pdf">
+        </div>
+        <div id="protect-settings" style="margin-top: 15px;">
+            <label for="protect-password">CHOOSE MASTER PASSWORD:</label>
+            <input type="password" id="protect-password" placeholder="Enter password...">
+            <button class="cyber-button" onclick="executeProtect()">APPLY ENCRYPTION SHIELD</button>
+        </div>
+    </div>
+
+    <!-- UNLOCK PDF -->
+    <div id="sectab-unlock" class="sectab-content" style="display:none;">
+        <h3 style="margin-bottom: 15px;">&gt; DECRYPT DOCUMENT</h3>
+        <div class="upload-dropzone" onclick="document.getElementById('unlock-input').click()">
+            <div class="upload-icon">🔑</div>
+            <p>DRAG & DROP AN ENCRYPTED PDF</p>
+            <input type="file" id="unlock-input" class="file-input" accept=".pdf">
+        </div>
+        <div id="unlock-settings" style="margin-top: 15px;">
+            <label for="unlock-password">ENTER SECURITY KEY / PASSWORD:</label>
+            <input type="password" id="unlock-password" placeholder="Enter password (leave blank if none)...">
+            <button class="cyber-button" onclick="executeUnlock()">STRIP ENCRYPTION SHIELD</button>
+        </div>
+    </div>
+
+    <!-- COMPARE PDF -->
+    <div id="sectab-compare" class="sectab-content" style="display:none;">
+        <h3 style="margin-bottom: 15px;">&gt; side-by-side diff analyzer</h3>
+        <div class="module-grid" style="margin-bottom: 15px;">
+            <div class="cyber-panel">
+                <label>ORIGINAL PDF (SOURCE A):</label>
+                <input type="file" id="compare-file1" accept=".pdf">
+            </div>
+            <div class="cyber-panel cyan-theme">
+                <label>REVISED PDF (SOURCE B):</label>
+                <input type="file" id="compare-file2" accept=".pdf">
+            </div>
+        </div>
+        <button class="cyber-button" onclick="executeCompare()">EXECUTE TEXT DIFF COMPARISON</button>
+    </div>
+
+    <!-- SIGN PDF (iLoveSign) -->
+    <div id="sectab-sign" class="sectab-content" style="display:none;">
+        <h3 style="margin-bottom: 15px;">&gt; ELECTRONIC SIGNATURE LAYER</h3>
+        
+        <div class="cyber-panel" style="margin-bottom: 15px;">
+            <label>CHOOSE PDF TO SIGN:</label>
+            <input type="file" id="sign-pdf-input" accept=".pdf">
+            <div id="sign-page-indicator" style="font-size: 0.8rem; display:none; color: var(--neon-cyan); margin-top: 10px;">
+                PAGE: <span id="sign-current-page">1</span> / <span id="sign-total-pages">1</span>
+                <button class="cyber-button" style="padding: 2px 8px; font-size: 0.7rem; margin-left: 10px;" onclick="changeSignPage(-1)">PREV</button>
+                <button class="cyber-button" style="padding: 2px 8px; font-size: 0.7rem; margin-left: 5px;" onclick="changeSignPage(1)">NEXT</button>
+            </div>
+        </div>
+
+        <div class="pdf-editor-container">
+            <!-- CANVAS FOR TARGET SIGNING -->
+            <div class="canvas-viewport" id="sign-viewport-wrapper">
+                <div class="editor-canvas-wrapper" id="sign-canvas-frame" style="display: none;">
+                    <canvas id="sign-pdf-canvas"></canvas>
+                    <canvas id="sign-overlay-canvas"></canvas>
+                </div>
+                <div id="sign-viewport-placeholder" style="color: #444; font-size: 1.1rem; text-align: center; width: 100%;">
+                    [NO DOCUMENT LOADED]<br>
+                    Load a PDF above to activate signing coordinates.
+                </div>
+            </div>
+
+            <!-- SIGNATURE CAPTURE PAD -->
+            <div class="editor-controls">
+                <h5 style="margin-bottom: 10px; color: var(--neon-cyan);">[ SIGNATURE DRAW PAD ]</h5>
+                <div style="background-color: #fff; border: 1px solid var(--border-color); width: 220px; height: 120px; margin-bottom: 10px; position: relative;">
+                    <canvas id="signature-pad" width="220" height="120" style="cursor: crosshair;"></canvas>
+                </div>
+                <button class="cyber-button" onclick="clearSignaturePad()" style="width: 100%; font-size: 0.75rem; padding: 4px; margin-bottom: 15px; border-color: var(--neon-pink); color: var(--neon-pink);">CLEAR SIGN PAD</button>
+
+                <h5 style="margin-bottom: 10px; color: var(--neon-cyan);">[ DIRECTIONS ]</h5>
+                <p style="font-size: 0.75rem; color:#888; line-height: 1.4; margin-bottom: 15px;">
+                    1. Draw signature above.<br>
+                    2. Click on the document page on the left to set insertion coordinates.<br>
+                    3. Bounding box marks stamp placement.<br>
+                    4. Click button below to commit.
+                </p>
+
+                <button class="cyber-button" onclick="executeSign()" style="width: 100%;">STAMP SIGNATURE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Output terminal log -->
+    <div class="stdout-console" id="security-log">
+        <p>[STDOUT INITIALIZED: SECURITY_DAEMON READY]</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Tab switching
+    let activeSecTab = 'protect';
+    function switchSecTab(tabName) {
+        activeSecTab = tabName;
+        document.querySelectorAll('.sectab-content').forEach(el => el.style.display = 'none');
+        document.getElementById(`sectab-${tabName}`).style.display = 'block';
+        logMsg(`Activated security routine: ${tabName.toUpperCase()}`);
+        
+        // Re-init canvas sizes if switching back to sign
+        if (tabName === 'sign' && signPdfDoc) {
+            renderSignPage(currentSignPage);
+        }
+    }
+
+    function logMsg(msg, isError = false, isSuccess = false) {
+        const consoleBox = document.getElementById('security-log');
+        const p = document.createElement('p');
+        p.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+        if (isError) p.className = 'stdout-error';
+        if (isSuccess) p.className = 'stdout-success';
+        consoleBox.appendChild(p);
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+
+    // Protect / Unlock APIs
+    async function executeProtect() {
+        const file = document.getElementById('protect-input').files[0];
+        const pwd = document.getElementById('protect-password').value;
+        if (!file || !pwd) return logMsg("Error: Missing file or master password.", true);
+
+        logMsg(`Injecting AES-256 encryption shell onto ${file.name}...`);
+        const formData = new FormData();
+        formData.append('action', 'protect');
+        formData.append('file', file);
+        formData.append('password', pwd);
+
+        sendAjax('/api/security', formData);
+    }
+
+    async function executeUnlock() {
+        const file = document.getElementById('unlock-input').files[0];
+        const pwd = document.getElementById('unlock-password').value;
+        if (!file) return logMsg("Error: Missing file.", true);
+
+        logMsg(`Decrypting document header: ${file.name}...`);
+        const formData = new FormData();
+        formData.append('action', 'unlock');
+        formData.append('file', file);
+        formData.append('password', pwd);
+
+        sendAjax('/api/security', formData);
+    }
+
+    async function executeCompare() {
+        const f1 = document.getElementById('compare-file1').files[0];
+        const f2 = document.getElementById('compare-file2').files[0];
+        if (!f1 || !f2) return logMsg("Error: Both Source A and Source B files are required.", true);
+
+        logMsg("Running comparative text difference diagnostics...");
+        const formData = new FormData();
+        formData.append('action', 'compare');
+        formData.append('file', f1);
+        formData.append('file2', f2);
+
+        sendAjax('/api/security', formData);
+    }
+
+    // SIGNATURE PAD DRAWING LOGIC
+    const sigPad = document.getElementById('signature-pad');
+    const sigCtx = sigPad.getContext('2d');
+    let sigDrawing = false;
+
+    sigPad.addEventListener('mousedown', (e) => { sigDrawing = true; drawSig(e); });
+    sigPad.addEventListener('mousemove', drawSig);
+    window.addEventListener('mouseup', () => { sigDrawing = false; sigCtx.beginPath(); });
+
+    function drawSig(e) {
+        if (!sigDrawing) return;
+        const rect = sigPad.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        sigCtx.lineWidth = 2.5;
+        sigCtx.lineCap = 'round';
+        sigCtx.strokeStyle = '#000000'; // black signature
+        sigCtx.lineTo(x, y);
+        sigCtx.stroke();
+        sigCtx.beginPath();
+        sigCtx.moveTo(x, y);
+    }
+
+    function clearSignaturePad() {
+        sigCtx.clearRect(0, 0, sigPad.width, sigPad.height);
+        logMsg("Signature pad cleared.");
+    }
+
+    // SIGN PDF RENDER LOGIC (PDF.js)
+    let signPdfFile = null;
+    let signPdfDoc = null;
+    let currentSignPage = 0;
+    let signScale = 1.0;
+    
+    // Stamp coordinates
+    let stampX = 0, stampY = 0, stampW = 100, stampH = 50;
+    let stampPlaced = false;
+
+    const signPdfCanvas = document.getElementById('sign-pdf-canvas');
+    const signOverlayCanvas = document.getElementById('sign-overlay-canvas');
+    const signOverlayCtx = signOverlayCanvas.getContext('2d');
+
+    document.getElementById('sign-pdf-input').addEventListener('change', function() {
+        signPdfFile = this.files[0];
+        if (signPdfFile && signPdfFile.type === 'application/pdf') {
+            logMsg(`Loading document for electronic signature: ${signPdfFile.name}`);
+            const reader = new FileReader();
+            reader.onload = async function() {
+                try {
+                    const arr = new Uint8Array(this.result);
+                    signPdfDoc = await pdfjsLib.getDocument(arr).promise;
+                    currentSignPage = 0;
+                    
+                    document.getElementById('sign-page-indicator').style.display = 'inline-block';
+                    document.getElementById('sign-total-pages').innerText = signPdfDoc.numPages;
+                    document.getElementById('sign-canvas-frame').style.display = 'block';
+                    document.getElementById('sign-viewport-placeholder').style.display = 'none';
+                    
+                    stampPlaced = false;
+                    await renderSignPage(currentSignPage);
+                    logMsg(`Sign workspace active. PDF Pages: ${signPdfDoc.numPages}`, false, true);
+                } catch (e) {
+                    logMsg(`Sign loader error: ${e.message}`, true);
+                }
+            };
+            reader.readAsArrayBuffer(signPdfFile);
+        }
+    });
+
+    async function renderSignPage(pageNum) {
+        if (!signPdfDoc) return;
+        const page = await signPdfDoc.getPage(pageNum + 1);
+        
+        const containerWidth = document.getElementById('sign-viewport-wrapper').clientWidth - 40;
+        const defaultViewport = page.getViewport({ scale: 1.0 });
+        signScale = containerWidth / defaultViewport.width;
+        
+        const viewport = page.getViewport({ scale: signScale });
+        
+        signPdfCanvas.width = viewport.width;
+        signPdfCanvas.height = viewport.height;
+        signOverlayCanvas.width = viewport.width;
+        signOverlayCanvas.height = viewport.height;
+        
+        const renderCtx = signPdfCanvas.getContext('2d');
+        await page.render({ canvasContext: renderCtx, viewport: viewport }).promise;
+        document.getElementById('sign-current-page').innerText = pageNum + 1;
+        
+        drawStampOverlay();
+    }
+
+    function changeSignPage(offset) {
+        if (!signPdfDoc) return;
+        const target = currentSignPage + offset;
+        if (0 <= target && target < signPdfDoc.numPages) {
+            currentSignPage = target;
+            stampPlaced = false;
+            renderSignPage(currentSignPage);
+        }
+    }
+
+    // Sign placement coordinates capture
+    signOverlayCanvas.addEventListener('click', (e) => {
+        if (!signPdfDoc) return;
+        const rect = signOverlayCanvas.getBoundingClientRect();
+        stampX = e.clientX - rect.left - stampW/2;
+        stampY = e.clientY - rect.top - stampH/2;
+        stampPlaced = true;
+        
+        drawStampOverlay();
+        logMsg(`Signature target coordinates set: [x:${stampX.toFixed(0)}, y:${stampY.toFixed(0)}]`);
+    });
+
+    function drawStampOverlay() {
+        signOverlayCtx.clearRect(0, 0, signOverlayCanvas.width, signOverlayCanvas.height);
+        if (!stampPlaced) return;
+        
+        signOverlayCtx.strokeStyle = 'var(--neon-cyan)';
+        signOverlayCtx.fillStyle = 'rgba(0, 240, 255, 0.15)';
+        signOverlayCtx.lineWidth = 1.5;
+        signOverlayCtx.beginPath();
+        signOverlayCtx.rect(stampX, stampY, stampW, stampH);
+        signOverlayCtx.stroke();
+        signOverlayCtx.fill();
+        
+        // Label
+        signOverlayCtx.fillStyle = 'var(--neon-cyan)';
+        signOverlayCtx.font = '9px monospace';
+        signOverlayCtx.fillText('[SIGNATURE_STAMP]', stampX + 4, stampY + 12);
+    }
+
+    async function executeSign() {
+        if (!signPdfFile) return logMsg("Error: Load PDF workspace document first.", true);
+        if (!stampPlaced) return logMsg("Error: Click on the PDF viewport to set stamp position.", true);
+        
+        // Export signature drawing pad to png blob
+        sigPad.toBlob(async (blob) => {
+            if (!blob || blob.size < 100) return logMsg("Error: Draw signature on pad first.", true);
+            
+            // Map coordinates relative to actual PDF size
+            const scale = 1 / signScale;
+            const pdfX = stampX * scale;
+            const pdfY = stampY * scale;
+            const pdfW = stampW * scale;
+            const pdfH = stampH * scale;
+            
+            logMsg(`Stamping signature PNG onto coordinates [${pdfX.toFixed(0)}, ${pdfY.toFixed(0)}]...`);
+            
+            const formData = new FormData();
+            formData.append('action', 'sign');
+            formData.append('file', signPdfFile);
+            formData.append('signature_image', blob, 'signature.png');
+            
+            const meta = {
+                page: currentSignPage,
+                x: pdfX,
+                y: pdfY,
+                w: pdfW,
+                h: pdfH
+            };
+            formData.append('meta', JSON.stringify(meta));
+            
+            sendAjax('/api/security', formData);
+        }, 'image/png');
+    }
+
+    // Universal AJAX sender
+    async function sendAjax(url, formData) {
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            
+            if (response.ok && result.download_url) {
+                logMsg(`Execution [SUCCESS]. Security task compiled.`, false, true);
+                
+                const btn = document.createElement('a');
+                btn.href = result.download_url;
+                btn.className = 'cyber-button';
+                btn.style.borderColor = 'var(--neon-amber)';
+                btn.style.color = 'var(--neon-amber)';
+                btn.style.marginTop = '10px';
+                btn.style.display = 'block';
+                btn.innerText = `DOWNLOAD DOCUMENT: ${result.download_url.split('/').pop()}`;
+                
+                document.getElementById('security-log').appendChild(btn);
+                document.getElementById('security-log').scrollTop = document.getElementById('security-log').scrollHeight;
+                
+                // If in signing tab, update workspace to compile on top
+                if (activeSecTab === 'sign') {
+                    const fileResponse = await fetch(result.download_url);
+                    const fileBlob = await fileResponse.blob();
+                    signPdfFile = new File([fileBlob], result.download_url.split('/').pop(), { type: 'application/pdf' });
+                    
+                    const reader = new FileReader();
+                    reader.onload = async function() {
+                        signPdfDoc = await pdfjsLib.getDocument(new Uint8Array(this.result)).promise;
+                        stampPlaced = false;
+                        renderSignPage(currentSignPage);
+                    };
+                    reader.readAsArrayBuffer(signPdfFile);
+                }
+            } else {
+                logMsg(`Daemon error: ${result.error || 'Server processing error'}`, true);
+            }
+        } catch (e) {
+            logMsg(`Network failed: ${e.message}`, true);
+        }
+    }
+</script>
+{% endblock %}

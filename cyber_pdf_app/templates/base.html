@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBERPUNK PDF ENGINE - Local Terminal Console</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- PDF.js from Mozilla CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    </script>
+</head>
+<body>
+    <div class="cyber-container">
+        <!-- System Header -->
+        <header>
+            <div>
+                <h1 class="glitch-title">[CYBER_PDF_ENGINE v2.0]</h1>
+                <div style="font-size: 0.75rem; margin-top: 5px; color: var(--neon-cyan);">
+                    SECURITY_LEVEL: LOCAL_ADMIN | ENCRYPT: AES-256 | STATUS: <span id="sys-status" style="color: var(--neon-green);">ONLINE</span>
+                </div>
+            </div>
+            <div style="text-align: right; font-size: 0.75rem;">
+                <div>LOC_TIME: <span id="current-time">14:50:00</span></div>
+                <div>MEM_EST: 2.14GB / 16.00GB</div>
+            </div>
+        </header>
+
+        <!-- Command Terminal Navigation Panel -->
+        <nav class="nav-grid">
+            <a href="/" class="nav-item {% if request.path == '/' %}active{% endif %}">Console Log</a>
+            <a href="/organize" class="nav-item cyan-btn {% if request.path == '/organize' %}active{% endif %}">[01] Organize</a>
+            <a href="/convert" class="nav-item pink-btn {% if request.path == '/convert' %}active{% endif %}">[02] Convert</a>
+            <a href="/edit" class="nav-item {% if request.path == '/edit' %}active{% endif %}">[03] Edit / Annotate</a>
+            <a href="/security" class="nav-item amber-btn {% if request.path == '/security' %}active{% endif %}">[04] Security / Sign</a>
+            <a href="/scan" class="nav-item cyan-btn {% if request.path == '/scan' %}active{% endif %}">[05] Scan to PDF</a>
+        </nav>
+
+        <!-- Dynamic Page Content -->
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Update terminal local time
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('current-time').innerText = now.toTimeString().split(' ')[0];
+        }, 1000);
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
